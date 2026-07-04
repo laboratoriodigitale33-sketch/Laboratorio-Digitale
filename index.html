@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simulazioni di Fisica</title>
+  <title>Φ-Lab — Laboratorio di fisica digitale</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
@@ -120,19 +120,6 @@
       margin-bottom: 52px;
     }
 
-    .site-wordmark {
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.18em;
-      text-transform: none;
-      color: var(--text-dim);
-      user-select: none;
-    }
-
-    .site-wordmark span {
-      color: var(--gold);
-      opacity: 0.85;
-    }
 
     /* ── Hero ────────────────────────────────────────────────────────── */
     .hero {
@@ -151,8 +138,7 @@
     .hero-wordmark {
       font-family: var(--mono);
       font-size: 0.72rem;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
+      letter-spacing: 0.12em;
       color: var(--text-dim);
       user-select: none;
       white-space: nowrap;
@@ -167,7 +153,7 @@
       width: min(1180px, calc(100% - 8px));
       margin: 0 auto 22px;
       display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
       gap: 16px;
     }
@@ -175,6 +161,29 @@
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(18px); }
       to   { opacity: 1; transform: translateY(0); }
+    }
+
+
+    .corner-label {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px 5px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(240,192,96,0.22);
+      background: rgba(240,192,96,0.055);
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--gold);
+      opacity: 0.9;
+      user-select: none;
+      white-space: nowrap;
     }
 
     .hero-label {
@@ -219,6 +228,21 @@
     h1 em {
       font-style: italic;
       color: var(--gold);
+    }
+
+    .title-phi {
+      color: var(--gold);
+      font-style: italic;
+    }
+
+    .title-separator {
+      font-family: var(--sans);
+      font-style: normal;
+      font-weight: 300;
+      color: var(--text);
+      display: inline-block;
+      margin: 0 0.04em;
+      transform: translateY(-0.02em);
     }
 
     .hero-subtitle {
@@ -768,11 +792,11 @@
       .container { width: calc(100% - 24px); padding-top: 24px; }
       .top-nav { margin-bottom: 32px; }
       .hero { padding-bottom: 36px; }
-      .hero-topline {
-        width: 100%;
-        justify-content: center;
+      .corner-label {
+        left: 0;
+        top: 0;
+        font-size: 0.58rem;
       }
-      .site-wordmark { display: none; }
       h1 { font-size: clamp(2.4rem, 10vw, 3.6rem); }
       .hero-stats { flex-wrap: wrap; }
       .hero-stat + .hero-stat { border-left: none; border-top: 1px solid var(--border); }
@@ -805,18 +829,16 @@
   <div class="stars" aria-hidden="true"><canvas id="starCanvas"></canvas></div>
 
   <div class="container">
+    <div class="corner-label" aria-hidden="true">
+      <span class="hero-label-dot"></span>
+      Laboratorio Digitale
+    </div>
+
     <!-- Hero -->
     <section class="hero">
-      <div class="hero-topline">
-        <div class="hero-label">
-          <span class="hero-label-dot"></span>
-          Laboratorio Digitale
-        </div>
-        <div class="site-wordmark" aria-hidden="true"><span>Φ</span>Lab</div>
-      </div>
-      <h1>Simulazioni<br>di <em>Fisica</em></h1>
+      <h1><span class="title-phi">Φ</span><span class="title-separator">−</span>Lab</h1>
       <p class="hero-subtitle">
-        Esplora la fisica attraverso simulazioni interattive, dai fondamenti della meccanica alle frontiere della meccanica quantistica e della relatività.
+        Laboratorio di fisica digitale per esplorare la fisica attraverso simulazioni interattive.
       </p>
     </section>
 

@@ -7,11 +7,11 @@ poi manda il comando i compilazione Emscritpen nel file comandi terminale
 
 
 SISTEMARE:
--grzvitazione
+-gravitazione
 	non va
 diffrazione 2D:
 	non vengono delle frange ben definite
--sistemare metadati: macchina fotografica, effetto toelettrico, oscillatore armonico (forse fatto da codex), FARADAY sicuro manca
+-sistemare metadati: macchina fotografica, effetto fotoelettrico, oscillatore armonico (forse fatto da codex), FARADAY sicuro manca
 -diagramma hr:
 	forse da introdurre fattore rotazione
 	quando si cambia la metallicità la massa mi modifica automaticamente
@@ -84,15 +84,16 @@ Diagrammi Feymann(cluade web):
 
 
 DA FARE:
+-centro di massa
 -consigli di chat gpt in C: 
 	Fluidodinamica:turbolenza, instabilità di Kelvin–Helmholtz, instabilità di Rayleigh–Taylor, vortici, shedding di von Kármán dietro un ostacolo, propagazione di onde in fluidi comprimibili, shock e onde d’urto.
 	N-body:gas ideale con molte particelle e urti, gas con interazioni tipo Lennard-Jones, plasma semplificato con interazioni coulombiane, granular media, N-corpi gravitazionali con moltissimi corpi.
 	equazioni d'onda: equazione delle onde in una o due dimensioni, vibrazione di membrane o piastre, propagazione del suono in mezzi complessi, onde elettromagnetiche con metodi numerici tipo FDTD (Finite-Difference Time-Domain, metodo alle differenze finite nel dominio del tempo), interferenza e diffrazione calcolate in modo numerico sul campo, non solo visualizzate con formule chiuse.
 	meccanica orbitale: problema degli N-corpi gravitazionali, formazione di sistemi planetari, ammassi stellari, collisioni gravitazionali, simulazioni di galassie semplificate.
 -conduzione ed induzione
-	fisica statistica: modello di Ising su reticolo grande, transizioni di fase, random walk massivi, percolazione,decadimento radioattivo di campioni molto grandi con statistica dettagliata,trasporto di particelle tramite Monte Carlo.
-	meccanica quantistica: evoluzione di pacchetti d’onda con l’equazione di Schrödinger dipendente dal tempo, tunneling numerico,scattering su potenziali arbitrari,oscillazioni di neutrini in mezzi non uniformi, problemi su griglia con diagonalizzazione o integrazione temporale.
-	fisica nucleare: catene di decadimento complesse,trasporto semplificato di fotoni o particelle in materia, attenuazione con scattering multiplo, shower elettromagnetici semplificati, rivelatori con molte interazioni successive.
+	fisica statistica: modello di Ising su reticolo grande, transizioni di fase, random walk massivi, percolazione, decadimento radioattivo di campioni molto grandi con statistica dettagliata, trasporto di particelle tramite Monte Carlo.
+	meccanica quantistica: evoluzione di pacchetti d’onda con l’equazione di Schrödinger dipendente dal tempo, tunneling numerico, scattering su potenziali arbitrari, oscillazioni di neutrini in mezzi non uniformi, problemi su griglia con diagonalizzazione o integrazione temporale.
+	fisica nucleare: catene di decadimento complesse, trasporto semplificato di fotoni o particelle in materia, attenuazione con scattering multiplo, shower elettromagnetici semplificati, rivelatori con molte interazioni successive.
 -meccanica lagrangina
 -meccanica statistica
 -altre meccaniche
@@ -202,8 +203,8 @@ Ottica:
 
 Elettromagnetismo:
 - Campo elettrico
-- Elettrostatica
 - Magnetismo
+- Induzione elettromagnetica
 
 Astrofisica:
 - Diagramma H-R interattivo con griglia MIST
@@ -221,7 +222,6 @@ WIP:
 - Orbitali atomici
 - Relatività ristretta
 - Turbolenza e instabilità nei fluidi
-- Relatività generale
 - Urti
 - Tensione di una fune
 - Calore e capacità termica

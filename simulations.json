@@ -201,22 +201,6 @@
       "isWip": false
     },
     {
-      "title": "Elettrostatica",
-      "description": "Visualizzazione del campo elettrico generato da cariche puntiformi e studio delle forze elettrostatiche.",
-      "category": "Elettromagnetismo",
-      "icon": "⚡",
-      "order": 10,
-      "tags": [
-        "cariche elettriche",
-        "campo elettrico",
-        "forza elettrica",
-        "legge di Coulomb"
-      ],
-      "level": "intermedio",
-      "file": "elettro-magnetismo/elettrostatica.html",
-      "isWip": false
-    },
-    {
       "title": "Magnetismo",
       "description": "Esplora il campo magnetico generato da correnti, la forza di Lorentz su particelle cariche, il dipolo magnetico e il moto elicoidale in un campo uniforme.",
       "category": "Elettromagnetismo",
@@ -677,19 +661,19 @@
     },
     {
       "title": "Curvatura dello spazio-tempo",
-      "description": "Simulazione della metrica di Kerr attorno a un buco nero rotante, con visualizzazione di geodetiche nulle, lente gravitazionale, redshift gravitazionale e dilatazione temporale.",
+      "description": "Simulazione della metrica di Kerr con griglia dinamica, geodetiche nulle, lente gravitazionale e redshift.",
       "category": "WIP",
-      "icon": "⚫",
+      "icon": "BH",
       "order": 1,
       "tags": [
         "buco nero rotante",
         "metrica di Kerr",
-        "relatività generale",
+        "relativita generale",
         "geodetiche nulle",
         "frame dragging"
       ],
       "level": "avanzato",
-      "file": "WIP/curvatura_spazio-tempo/shell.html",
+      "file": "WIP/curvatura_spazio-tempo/kerr.html",
       "isWip": true
     },
     {
@@ -830,22 +814,6 @@
       ],
       "level": "avanzato",
       "file": "WIP/turbolenza-e-instabilita/fluid.html",
-      "isWip": true
-    },
-    {
-      "title": "Relatività generale",
-      "description": "Introduzione alla gravità come curvatura dello spazio-tempo e visualizzazione degli effetti gravitazionali su traiettorie e tempo.",
-      "category": "WIP",
-      "icon": "🌀",
-      "order": 2,
-      "tags": [
-        "spazio-tempo",
-        "gravità",
-        "curvatura",
-        "geodetiche"
-      ],
-      "level": "avanzato",
-      "file": "WIP/relativita_generale.html",
       "isWip": true
     },
     {

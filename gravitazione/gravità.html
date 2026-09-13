@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+
+<html lang="it">
+<head>
+<meta charset="utf-8"/>
+<script>
+window.SIM_METADATA = {
+  title: "Gravità",
+  description: "Simulazione dell'interazione gravitazionale tra masse con visualizzazione delle forze e del moto risultante secondo la legge di gravitazione universale.",
+  category: "Gravitazione",
+  icon: "🪐",
+  order: 10,
+  tags: ["gravità", "forza gravitazionale", "masse", "orbite", "legge di gravitazione universale"],
+  level: "intermedio"
+};
+</script>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Simulazione Gravitazionale — Leggi di Keplero</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.min.js"></script>
+<style>
+:root {
+  --bar:     #fafaf7;
+  --bord2:   #a8a59c;
+  --a1:      #1a50b8;
+  --a2:      #b83010;
+  --a3:      #0a8050;
+  --canv:    #eeece6;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:'Source Serif 4',Georgia,serif;font-weight:300;}
+
+/* HEADER */
+header{
+  height:32px;padding:0 12px;flex-shrink:0;
+  display:flex;align-items:center;gap:10px;
+  background:var(--panel);border-bottom:1px solid var(--bord);
+  box-shadow:0 1px 3px rgba(0,0,0,.06);
+}
+header h1{font-family:'Playfair Display',serif;font-size:.9rem;font-weight:700;white-space:nowrap;}
+header .sub{font-family:'IBM Plex Mono',monospace;font-size:.52rem;color:var(--dim);
+  letter-spacing:.14em;text-transform:uppercase;}
+
+/* PAGE LAYOUT */
+body{display:flex;flex-direction:column;}
+
+/* CONTROL BAR — una riga orizzontale compatta */
+.ctrl-bar{
+  display:flex;align-items:stretch;
+  background:var(--bar);border-bottom:1px solid var(--bord);
+  flex-shrink:0;overflow:hidden;
+  height:68px; /* altezza fissa — abbastanza per due righe di controlli */
+}
+
+/* Ogni sezione nella barra */
+.cb{
+  display:flex;flex-direction:column;
+  border-right:1px solid var(--bord);
+  flex-shrink:0;
+}
+.cb:last-child{border-right:none;}
+
+.cb-h{
+  height:15px;padding:0 7px;flex-shrink:0;
+  display:flex;align-items:center;gap:4px;
+  background:var(--bg);border-bottom:1px solid var(--bord);
+  font-family:'IBM Plex Mono',monospace;font-size:.5rem;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--dim);
+}
+.cb-h .dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+
+.cb-b{
+  flex:1;display:flex;align-items:center;gap:6px;
+  padding:3px 8px;
+}
+
+/* Sezione corpi: colonne affiancate */
+.bodies-wrap{display:flex;border-right:1px solid var(--bord);}
+.body-col{display:flex;flex-direction:column;border-right:1px solid var(--bord);min-width:0;}
+.body-col:last-child{border-right:none;}
+.body-col .cb-h{border-bottom:1px solid var(--bord);}
+.body-col .cb-b{flex-direction:column;align-items:flex-start;gap:2px;padding:3px 7px;}
+
+/* Slider row */
+.sl{display:flex;align-items:center;gap:4px;white-space:nowrap;}
+.sl .lbl{font-size:.56rem;color:var(--dim);min-width:14px;}
+.sl .sval{font-family:'IBM Plex Mono',monospace;font-size:.54rem;color:var(--text);min-width:56px;}
+input[type=range]{
+  -webkit-appearance:none;height:3px;border-radius:2px;
+  background:var(--bord);outline:none;cursor:pointer;width:65px;flex-shrink:0;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:10px;height:10px;border-radius:50%;
+  border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.22);cursor:pointer;
+}
+.b1 input[type=range]::-webkit-slider-thumb{background:var(--a1);}
+.b2 input[type=range]::-webkit-slider-thumb{background:var(--a2);}
+.sim-sl input[type=range]::-webkit-slider-thumb{background:var(--gold);}
+
+/* Velocity inputs */
+.vp{display:flex;align-items:center;gap:2px;}
+.vp label{font-size:.54rem;color:var(--dim);}
+.vp input[type=number]{
+  width:46px;height:17px;padding:0 3px;
+  background:#fff;border:1px solid var(--bord);border-radius:3px;
+  font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--text);outline:none;
+}
+.vp input[type=number]:focus{border-color:var(--a1);}
+
+/* Toggles */
+.tog-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;}
+.tr{display:flex;justify-content:space-between;align-items:center;gap:4px;
+  font-size:.55rem;color:var(--dim);white-space:nowrap;}
+.tgl{position:relative;width:23px;height:12px;flex-shrink:0;}
+.tgl input{opacity:0;width:0;height:0;}
+.tsl{
+  position:absolute;inset:0;background:var(--bord2);border-radius:12px;
+  cursor:pointer;transition:.14s;
+}
+.tsl:before{
+  content:'';position:absolute;width:7px;height:7px;left:2px;top:2.5px;
+  background:#fff;border-radius:50%;transition:.14s;box-shadow:0 1px 2px rgba(0,0,0,.2);
+}
+.tgl input:checked+.tsl{background:var(--a3);}
+.tgl input:checked+.tsl:before{transform:translateX(11px);}
+
+/* Buttons */
+.btns{display:flex;flex-direction:column;gap:3px;padding:4px 8px;justify-content:center;}
+.brow{display:flex;gap:3px;}
+button{
+  padding:3px 7px;border-radius:3px;border:1px solid var(--bord);
+  background:#fff;color:var(--text);font-family:'IBM Plex Mono',monospace;
+  font-size:.58rem;letter-spacing:.03em;cursor:pointer;text-transform:uppercase;
+  white-space:nowrap;transition:background .1s;flex:1;
+}
+button:hover{background:var(--bg);}
+button.pri{background:var(--a1);border-color:var(--a1);color:#fff;font-weight:600;}
+button.pri:hover{background:#1648a0;}
+button.dng{border-color:#aa0000;color:#aa0000;}
+button.dng:hover{background:#fff5f5;}
+
+/* CANVAS AREA */
+.canvas-wrap{
+  position:relative;flex:1;min-height:0;
+  background:var(--canv);overflow:hidden;
+}
+#simCanvas{display:block;width:100%;height:100%;}
+
+/* Stats overlay */
+.ov{
+  position:absolute;top:8px;right:10px;
+  display:flex;flex-direction:column;gap:3px;pointer-events:none;
+}
+.pill{
+  background:rgba(255,255,255,.9);border:1px solid var(--bord);border-radius:4px;
+  padding:2px 7px;font-family:'IBM Plex Mono',monospace;font-size:.63rem;color:var(--dim);
+  backdrop-filter:blur(3px);
+}
+.pill strong{color:var(--text);}
+.hint{
+  position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  background:rgba(255,255,255,.85);border:1px solid var(--bord);border-radius:4px;
+  padding:2px 10px;font-family:'IBM Plex Mono',monospace;font-size:.58rem;color:var(--dim);
+  pointer-events:none;white-space:nowrap;
+}
+
+/* DESCRIPTION */
+.desc{
+  background:var(--panel);border-top:1px solid var(--bord);
+  padding:14px 22px 18px;overflow-y:auto;flex-shrink:0;max-height:200px;
+}
+.dgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px;max-width:1200px;}
+.db h3{font-family:'Playfair Display',serif;font-size:.9rem;color:var(--text);
+  margin-bottom:5px;padding-bottom:4px;border-bottom:1px solid var(--bord);}
+.db h3 .tag{font-family:'IBM Plex Mono',monospace;font-size:.5rem;color:var(--gold);
+  letter-spacing:.18em;text-transform:uppercase;display:block;margin-bottom:1px;}
+.db p{font-size:.76rem;line-height:1.6;color:#3a3830;margin-bottom:5px;}
+.fbox{
+  background:rgba(26,80,184,.05);border:1px solid rgba(26,80,184,.15);
+  border-radius:4px;padding:4px 8px;margin:4px 0;text-align:center;overflow-x:auto;
+  font-size:.85rem;
+}
+</style>
+
+
+
+<!-- Inline simulation theme - dinamica-inspired -->
+<style data-sim-theme="inline">
+:root {
+  --cream: #faf8f3;
+  --cream-dark: #f4f1eb;
+  --light: var(--cream-dark);
+  --ink: #1c1a16;
+  --ink-light: #3d3a32;
+  --ink-faint: #6b6659;
+  --ink2: var(--ink-light);
+  --ink3: var(--ink-faint);
+  --ink-soft: var(--ink-light);
+  --ink-mid: #4d493f;
+  --ink-muted: var(--ink-faint);
+  --accent: #185fa5;
+  --accent-warm: #c85a1a;
+  --accent-gold: #b8922a;
+  --accent-soft: rgba(24, 95, 165, 0.12);
+  --accent-light: #4d8fd1;
+  --accent-2: #0f6e56;
+  --border: #e2ddd5;
+  --border-light: #ece6dc;
+  --border2: var(--border-light);
+  --border-hi: #cec9c0;
+
+  --bg: var(--cream);
+  --bg2: var(--cream-dark);
+  --bg3: #ebe5db;
+  --bg4: #ddd5c8;
+  --bg-soft: #fffdf8;
+  --bg-0: var(--cream);
+  --bg-2: var(--cream-dark);
+  --panel: #ffffff;
+  --panel-2: #f7f4ee;
+  --panel2: var(--panel-2);
+  --panel-soft: #fffaf0;
+  --panel-bg: var(--panel);
+  --panel-border: var(--border);
+  --panel-w: var(--panel);
+  --panel-b: var(--border);
+  --card: #f4f1eb;
+  --card2: #ffffff;
+  --card-bg: #ffffff;
+  --card-soft: var(--cream-dark);
+  --surface: #ffffff;
+  --surface2: #f4f1eb;
+  --surf: var(--surface);
+  --surf2: var(--surface2);
+  --paper: #fffdf8;
+  --parchment: #f4f1eb;
+  --line: var(--border);
+  --text: var(--ink);
+  --text2: var(--ink-light);
+  --text3: var(--ink-faint);
+  --text-soft: var(--ink-light);
+  --text-mid: #4d493f;
+  --muted: var(--ink-faint);
+  --text-dim: var(--ink-faint);
+  --dim: var(--ink-faint);
+  --acc: var(--accent);
+  --acc2: var(--accent-warm);
+  --accent1: var(--accent);
+  --accent2: var(--accent-2);
+  --accent3: #0f6e56;
+  --accent4: var(--accent-gold);
+  --blue: #185fa5;
+  --blue2: #2f79bd;
+  --green: #0f6e56;
+  --green2: #24906f;
+  --red: #9b3a22;
+  --amber: #b8922a;
+  --amber-pale: #e4cf8a;
+  --warm: var(--accent-warm);
+  --warm-mid: #cfc7b8;
+  --hot: #c85a1a;
+  --cool: #185fa5;
+  --cold: #2d6b73;
+  --gold: var(--accent-gold);
+  --gold-light: #d7bd63;
+  --gold-dim: #8f772a;
+  --warn: var(--accent-warm);
+  --good: #0f6e56;
+  --pos: #0f6e56;
+  --neg: #9b3a22;
+  --body1: #185fa5;
+  --body2: #c85a1a;
+  --canvas-bg: #fffdf8;
+  --plot-bg: #16130f;
+  --grid: rgba(28, 26, 22, 0.1);
+  --rule: var(--border);
+  --rule2: var(--border-hi);
+  --bord: var(--border);
+  --radius: 10px;
+  --radius-md: 12px;
+  --r: 10px;
+  --shadow: 0 10px 26px rgba(28, 26, 22, 0.07);
+  --shadow-soft: 0 4px 14px rgba(28, 26, 22, 0.055);
+  --serif: Georgia, "Times New Roman", serif;
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-serif: var(--serif);
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+}
+
+html {
+  background: var(--cream);
+}
+
+body.sim-theme {
+  background: var(--cream) !important;
+  color: var(--ink);
+  font-family: var(--sans) !important;
+  line-height: 1.68;
+  overflow-y: auto;
+}
+
+body.sim-theme::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(206, 201, 192, 0.22) 1px, transparent 1px),
+    linear-gradient(rgba(206, 201, 192, 0.2) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(to bottom, transparent 0, black 110px, black 100%);
+  opacity: 0.24;
+  z-index: -1;
+}
+
+body.sim-theme :where(h1, h2, h3, h4) {
+  letter-spacing: 0;
+}
+
+body.sim-theme :where(h1, h2, .section-heading, .theory-heading, .theory-head h2, .card-name, .page-title, .law-title) {
+  font-family: var(--serif) !important;
+  font-weight: 500;
+}
+
+body.sim-theme :where(code, kbd, pre, .tag, .badge, .chip, .formula, .eq, .eq-block, .stat-value, .param-value, .section-kicker, .header-label, .subtitle, .section-sub, label) {
+  font-family: var(--mono) !important;
+}
+
+body.sim-theme :where(body > header, main > header, .page > header.hero, header.hero, .page-header) {
+  background: var(--ink) !important;
+  color: var(--cream) !important;
+  border: 0 !important;
+  border-bottom: 1px solid #2a241e !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+body.sim-theme :where(header, .page-header) {
+  padding-top: clamp(1.1rem, 2.6vw, 2.5rem);
+  padding-bottom: clamp(1rem, 2.3vw, 2.2rem);
+}
+
+body.sim-theme :where(header h1, header.hero h1, body > header h1, main > header h1, .page-title) {
+  color: var(--cream) !important;
+}
+
+body.sim-theme :where(header p, header .subtitle, header .header-sub, header.hero p, .page-subtitle) {
+  color: #cfc7b8 !important;
+}
+
+body.sim-theme :where(.header-label, .hero-label, .section-kicker, .tag, .th-kicker, .card-k, .page-eyebrow, .law-number) {
+  color: var(--accent-warm) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+body.sim-theme :where(.panel, .card, .chart-card, .viewer-card, .control-group, .mechanism-card, .stats-card, .chart-box, .note-box, .info-card, .theory-card, .theory-block, .ps, .meter, .th-section, .fc, .formula-card, .aside, .readout, .notice, .law2-chip, .p3-stat-card, .info-box, .example-strip, .warning-strip) {
+  background-color: var(--panel);
+  border-color: var(--border) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-soft) !important;
+}
+
+body.sim-theme :where(.panel, .card, .chart-card, .viewer-card, .control-group, .mechanism-card, .stats-card, .chart-box, .note-box, .info-card, .theory-card, .theory-block, .ps, .th-section, .fc, .formula-card, .aside, .readout, .notice) {
+  padding: clamp(0.85rem, 1.4vw, 1.25rem);
+}
+
+body.sim-theme :where(.canvas-container, .graph-container, .canvas-wrap, .viewer-card, .canvas-area, canvas) {
+  border-color: var(--border-hi) !important;
+  border-radius: var(--radius-md) !important;
+}
+
+body.sim-theme :where(canvas) {
+  background: var(--paper);
+}
+
+body.sim-theme :where(button, .btn, .tab-btn, .primary, .secondary, .bp, .bs, .bd, .type-tab, .mb, .cpb, .tab, .canvas-action, .action, .p3-mode-btn) {
+  border-radius: 8px !important;
+  font-family: var(--sans) !important;
+  letter-spacing: 0;
+}
+
+body.sim-theme :where(button, .btn, button.secondary, .secondary, .bs, .bd, .btn.warn, .type-tab, .mb, .cpb, .tab, .canvas-action, .action, .p3-mode-btn) {
+  background: var(--card2) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--border-hi) !important;
+}
+
+body.sim-theme :where(button:hover, .btn:hover, .primary:hover, .secondary:hover, .bp:hover, .bs:hover, .type-tab:hover, .mb:hover, .cpb:hover, .tab:hover, .canvas-action:hover, .action:hover, .p3-mode-btn:hover) {
+  border-color: var(--accent) !important;
+  color: var(--ink) !important;
+  background: var(--cream-dark) !important;
+}
+
+body.sim-theme :where(.tab-btn, .axis-toggle button, .mode-pills button, .tab) {
+  background: transparent !important;
+  color: var(--ink-faint) !important;
+  border-color: transparent !important;
+}
+
+body.sim-theme header :where(.tab-btn) {
+  color: rgba(250, 248, 243, 0.76) !important;
+}
+
+body.sim-theme :where(button.primary, .primary, .bp, button.active, .btn.active, .tab-btn.active, .type-tab.active, .mb.active, .cpb.active, .tab.active, .canvas-action.active, .p3-mode-btn.active) {
+  background: var(--accent) !important;
+  color: #ffffff !important;
+  border-color: var(--accent) !important;
+}
+
+body.sim-theme :where(input, select, textarea) {
+  border-color: var(--border-hi) !important;
+  background-color: #fffdf8 !important;
+  color: var(--ink) !important;
+  border-radius: 8px !important;
+}
+
+body.sim-theme input[type="range"] {
+  accent-color: var(--accent);
+}
+
+body.sim-theme :where(.view-tabs, .tabs, .tab-nav, .tabbar, .tab-bar) {
+  background: transparent !important;
+  border-color: var(--border) !important;
+  border-radius: 0 !important;
+  gap: 0.45rem;
+}
+
+body.sim-theme :where(.lp, .rp, .sidebar, .side-panel, .controls, .control-panel) {
+  gap: clamp(0.75rem, 1.2vw, 1.1rem) !important;
+}
+
+body.sim-theme :where(.app, .main-grid, .layout, .workspace, .sim-grid, .theory-grid, .th-grid, .cards-grid, .law2-live, .p3-stat) {
+  gap: clamp(0.9rem, 1.8vw, 1.35rem) !important;
+}
+
+body.sim-theme .sim-theme-model-note {
+  max-width: 820px;
+  margin: 1.1rem 0 1.7rem;
+  padding: 1rem 1.15rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: var(--cream-dark);
+  color: var(--ink-light);
+  font-size: 0.95rem;
+  line-height: 1.68;
+}
+
+body.sim-theme .sim-theme-model-note strong {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+body.sim-theme .sim-theme-theory-extra {
+  display: none !important;
+}
+
+body.sim-theme .sim-theme-compact-heading {
+  margin-bottom: 0.65rem !important;
+}
+
+body.sim-theme .sim-theme-hide-view-toggle {
+  display: none !important;
+}
+
+body.sim-theme :where(.sim-theme-force-visible, #theory-view, #theory-section, section.theory, div.theory, .theory-section, .tab-page#tab-theory, .tab-panel#tab-theory) {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+body.sim-theme :where(.tab-page#tab-sim, .tab-panel#tab-sim, #sim-view) {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+body.sim-theme .sim-theme-compact-theory {
+  margin-top: 1.9rem;
+}
+
+body.sim-theme :where(.theory-section, .theory, .theory-card, .theory-block, .th-section) {
+  color: var(--ink-light);
+}
+
+body.sim-theme :where(.theory-section h2, .theory h2, .theory-heading, .th-head h2) {
+  color: var(--ink);
+}
+
+body.sim-theme :where(.eq, .eq-block, .formula, .formula-box, .formula-card, .law-formula-box) {
+  background: var(--cream-dark) !important;
+  border-color: var(--border-hi) !important;
+  border-radius: 10px !important;
+  color: var(--accent) !important;
+}
+
+body.sim-theme :where(table, th, td) {
+  border-color: var(--border) !important;
+}
+
+body.sim-theme :where(th) {
+  background: var(--cream-dark) !important;
+  color: var(--ink-faint) !important;
+}
+
+@media (max-width: 720px) {
+  body.sim-theme :where(header, .page-header) {
+    padding: 1.3rem 1rem 1.2rem;
+  }
+
+  body.sim-theme :where(.panel, .card, .chart-card, .viewer-card, .control-group, .mechanism-card, .stats-card, .chart-box, .note-box, .info-card, .theory-card, .theory-block, .ps, .th-section, .fc, .formula-card, .aside, .readout, .notice) {
+    padding: 0.85rem;
+  }
+}
+</style>
+<style>
+html,body{height:auto;overflow:auto}body{display:block}header{height:auto;padding:22px 24px;flex-wrap:wrap}header h1{font-size:clamp(22px,4vw,34px);white-space:normal}header .sub{font-size:11px;color:#d3c8b5}.ctrl-bar{height:auto;overflow:visible;flex-wrap:wrap;padding:12px;gap:12px}.cb,.bodies-wrap{border:1px solid var(--border);border-radius:8px;overflow:hidden;flex:1}.bodies-wrap{flex:2;min-width:310px}.body-col{flex:1}.cb-h{height:auto;padding:8px;font-size:11px}.cb-b,.body-col .cb-b{padding:10px;gap:10px}.sl{width:100%;flex-wrap:wrap}.sl .lbl,.sl .sval,.vp label,.tr{font-size:12px}.sl input{flex:1;min-width:50px}.vp input[type=number]{font-size:13px;width:70px;height:30px}.body-col .cb-b>div{flex-wrap:wrap}.body-col .cb-b>div>span{font-size:11px!important}.tog-grid{gap:10px}.tgl{width:28px;height:16px}.tsl:before{width:11px;height:11px}.tgl input:focus-visible+.tsl{outline:2px solid var(--a1);outline-offset:3px}button{font-size:12px;min-height:36px;padding:7px 10px;white-space:normal}.brow{flex-wrap:wrap}.canvas-wrap{height:540px;min-height:400px;margin:0 12px;border:1px solid var(--border);border-radius:10px}.ov{position:static;display:flex;flex-wrap:wrap;padding:12px;gap:10px;background:var(--panel)}.pill{font-size:12px}.hint{font-size:12px;max-width:95%;white-space:normal}.lab-tabs{display:flex;gap:8px;padding:12px 24px}.lab-tabs button{flex:0 1 auto}.lab-tabs button[aria-selected=true]{background:var(--a1);color:white}.lab-info{padding:12px 24px;font:14px/1.6 var(--sans)}.lab-info p{margin:6px 0}.measurements{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:18px 24px}.measurements>div{padding:14px;background:var(--panel);border:1px solid var(--border);border-radius:8px}.measurements h2{font-size:16px;margin-bottom:8px}.measurements p{font:13px/1.6 var(--sans)}#area-bars{display:flex;align-items:flex-end;gap:8px;height:65px;padding-top:10px}#area-bars span{flex:1;background:var(--a3);min-height:1px}#area-values{font-variant-numeric:tabular-nums}.desc{padding:24px;height:auto;max-height:none;overflow:visible}.dgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.db p{font-size:15px;line-height:1.7}[hidden]{display:none!important}#simCanvas{touch-action:none}input:focus-visible{outline:2px solid var(--a1)}@media(max-width:700px){.measurements,.dgrid{grid-template-columns:1fr}.bodies-wrap{flex-direction:column;min-width:0;flex-basis:100%}.canvas-wrap{height:420px}.body-col{border-bottom:1px solid var(--border)}header{padding:16px}.ctrl-bar>.cb{min-width:0!important;flex-basis:100%}}
+</style></head>
+<body class="sim-theme">
+<!-- HEADER -->
+<header>
+<h1>Simulazione Gravitazionale &amp; Leggi di Keplero</h1>
+<span class="sub">laboratorio orbitale · due corpi · Newton e Keplero</span>
+</header>
+<nav class="lab-tabs" role="tablist" aria-label="Contenuti"><button id="tab-lab" role="tab" aria-selected="true" aria-controls="lab">Simulazione</button><button id="tab-theory" role="tab" aria-selected="false" aria-controls="theory">Teoria e attività</button></nav><main id="lab" role="tabpanel" aria-labelledby="tab-lab"><div class="lab-info"><p>Modifica masse e velocità, confronta orbite chiuse e traiettorie di fuga. Le linee tratteggiate sono le orbite teoriche; le tracce piene mostrano il moto calcolato.</p></div><!-- CONTROL BAR (orizzontale, altezza fissa) -->
+<div class="ctrl-bar">
+<!-- CORPO 1 -->
+<div class="bodies-wrap">
+<div class="body-col b1">
+<div class="cb-h"><span class="dot" style="background:var(--a1)"></span>Corpo 1 — Blu</div>
+<div class="cb-b">
+<div class="sl">
+<span class="lbl">M₁</span>
+<input id="m1" max="100" min="1" type="range" value="50"/>
+<span class="sval" id="m1-val">5.0×10²⁴ kg</span>
+</div>
+<div style="display:flex;gap:6px;align-items:center;">
+<div class="vp"><label>Vx</label><input id="vx1" step="0.5" type="number" value="0"/></div>
+<div class="vp"><label>Vy</label><input id="vy1" step="0.5" type="number" value="-1.5"/></div>
+<span style="font-size:.5rem;color:var(--dim);">AU/yr</span>
+</div>
+</div>
+</div>
+<!-- CORPO 2 -->
+<div class="body-col b2">
+<div class="cb-h"><span class="dot" style="background:var(--a2)"></span>Corpo 2 — Rosso</div>
+<div class="cb-b">
+<div class="sl">
+<span class="lbl">M₂</span>
+<input id="m2" max="100" min="1" type="range" value="10"/>
+<span class="sval" id="m2-val">1.0×10²⁴ kg</span>
+</div>
+<div style="display:flex;gap:6px;align-items:center;">
+<div class="vp"><label>Vx</label><input id="vx2" step="0.5" type="number" value="0"/></div>
+<div class="vp"><label>Vy</label><input id="vy2" step="0.5" type="number" value="7.5"/></div>
+<span style="font-size:.5rem;color:var(--dim);">AU/yr</span>
+</div>
+</div>
+</div>
+</div>
+<!-- SIMULAZIONE -->
+<div class="cb sim-sl" style="min-width:195px;">
+<div class="cb-h"><span class="dot" style="background:var(--gold)"></span>Simulazione</div>
+<div class="cb-b" style="flex-direction:column;align-items:flex-start;gap:2px;">
+<div class="sl"><span class="lbl">Vel.</span><input id="speed" max="20" min="1" type="range" value="5"/><span class="sval" id="speed-val">0.10 anni/s</span></div>
+<div class="sl"><span class="lbl">Trail</span><input id="trail" max="2000" min="50" step="50" type="range" value="600"/><span class="sval" id="trail-val">600</span></div>
+<div class="sl"><span class="lbl">G</span><input id="gscale" max="50" min="1" type="range" value="10"/><span class="sval" id="g-val">1.0</span></div>
+</div>
+</div>
+<!-- VISUALIZZAZIONI -->
+<div class="cb" style="min-width:210px;">
+<div class="cb-h"><span class="dot" style="background:var(--a3)"></span>Visualizzazioni</div>
+<div class="cb-b">
+<div class="tog-grid">
+<div class="tr">Forza grav.<label class="tgl"><input checked="" id="tog-force" type="checkbox"/><span class="tsl"></span></label></div>
+<div class="tr">Velocità<label class="tgl"><input checked="" id="tog-vel" type="checkbox"/><span class="tsl"></span></label></div>
+<div class="tr">Orbita<label class="tgl"><input checked="" id="tog-trail" type="checkbox"/><span class="tsl"></span></label></div>
+<div class="tr">Settori (2ª L.)<label class="tgl"><input checked="" id="tog-area" type="checkbox"/><span class="tsl"></span></label></div>
+<div class="tr">Centro massa<label class="tgl"><input checked="" id="tog-cm" type="checkbox"/><span class="tsl"></span></label></div>
+<div class="tr">CoM fisso<label class="tgl"><input checked="" id="tog-comframe" type="checkbox"/><span class="tsl"></span></label></div>
+<div class="tr">Auto-zoom<label class="tgl"><input checked="" id="tog-autozoom" type="checkbox"/><span class="tsl"></span></label></div>
+</div>
+</div>
+</div>
+<!-- CONTROLLI -->
+<div class="cb" style="flex-shrink:0;">
+<div class="cb-h">Controlli</div>
+<div class="btns">
+<div class="brow">
+<button class="pri" id="btn-start">▶ Avvia</button>
+<button id="btn-pause">⏸ Pausa</button>
+<button class="dng" id="btn-reset">↺ Reset</button>
+</div>
+<div class="brow">
+<button id="btn-p1">🪐 Circolare</button>
+<button id="btn-p2">☄ Ellittica</button>
+<button id="btn-p3">⚡ Binaria</button><button id="btn-p4">Fuga</button>
+</div>
+</div>
+</div>
+</div><!-- /ctrl-bar -->
+<!-- CANVAS -->
+<div class="canvas-wrap">
+<canvas id="simCanvas" role="img" aria-label="Moto gravitazionale di due corpi, orbite teoriche, velocità e settori di uguale durata"></canvas>
+<div class="hint" id="mode-hint">Premi ▶ Avvia — trascina i corpi o le punte delle frecce-velocità per modificarle</div>
+</div>
+<div class="ov">
+<div class="pill">|F| = <strong id="stat-force">—</strong></div>
+<div class="pill">T = <strong id="stat-period">—</strong></div>
+<div class="pill">a = <strong id="stat-sma">—</strong></div>
+<div class="pill">e = <strong id="stat-ecc">—</strong></div>
+<div class="pill">|v₁| = <strong id="stat-v1">—</strong></div>
+<div class="pill">|v₂| = <strong id="stat-v2">—</strong></div>
+</div>
+<section class="measurements">
+<div><h2>Stato dell’orbita</h2><p id="orbit-kind"></p><p id="orbit-details"></p><p id="clock-readout"></p><button id="btn-step">Un passo</button> <button id="btn-fit">Inquadra</button></div>
+<div><h2>Conservazione</h2><p id="energy-readout"></p><p id="angular-readout"></p><p>Scarti rispetto all’inizio dell’esperimento. Cambiare masse, G, posizione o velocità avvia una nuova misura.</p></div>
+<div><h2>Aree in tempi uguali</h2><div id="area-bars" role="img" aria-label="Confronto delle ultime sei aree spazzate"></div><p id="area-values"></p><p>Settori del corpo 2 rispetto al baricentro; intervallo fissato all’inizio dell’esperimento.</p></div>
+</section><div class="lab-info"><p id="experiment-note" aria-live="polite"></p><p>Trascina corpi o punte delle velocità per impostare un esperimento. Rotella: zoom manuale. Forze: direzioni con lunghezza compressa; dimensioni dei corpi illustrative. Griglia: 1 AU.</p><button id="btn-export">Esporta misure CSV</button></div></main>
+<!-- DESCRIZIONE -->
+<div class="desc" id="theory" role="tabpanel" aria-labelledby="tab-theory" hidden>
+<div class="lab-info"><h2>Un laboratorio, tre verifiche</h2><p><strong>1. Circolare.</strong> Avvia il preset: eccentricità prossima a zero e distanza costante. Raddoppia una massa senza cambiare la velocità e osserva la nuova orbita.</p><p><strong>2. Ellittica.</strong> Confronta i settori: vicino al pericentro il corpo percorre un arco maggiore nello stesso tempo, ma l’area resta uguale.</p><p><strong>3. Fuga.</strong> La velocità relativa supera √(2G(M₁+M₂)/r): energia orbitale positiva, eccentricità maggiore di uno e nessun periodo.</p><h2>Unità e limiti</h2><p>Distanze in AU, tempo in anni giuliani, masse in masse solari M☉. G è convertita nello stesso sistema; lo slider ne applica un moltiplicatore. La forza è mostrata in newton. a, e, T descrivono l’orbita relativa dei due corpi. Modello newtoniano di masse puntiformi, senza relatività, maree o urti. Sotto 0,001 AU il calcolo si arresta per evitare la singolarità.</p><p>Integrazione RK4 con passo limitato dalla scala dinamica locale e dal campionamento temporale. Le aree sono misurate tramite triangoli consecutivi nel riferimento baricentrico. Gli errori mostrati sono diagnostici numerici, non incertezze fisiche.</p></div><div class="dgrid">
+<div class="db">
+<h3><span class="tag">Gravità di Newton</span>Gravitazione Universale</h3>
+<p>Newton (1687): ogni coppia di masse si attrae con forza proporzionale al prodotto delle masse e inversamente proporzionale al quadrato della distanza \(r\). Le frecce mostrano il verso della forza; la lunghezza è compressa per leggibilità, mentre il valore numerico è espresso in newton.</p>
+<div class="fbox">\( F = G \dfrac{m_1 m_2}{r^2}, \quad G = 6.674\times10^{-11}\,\mathrm{N\,m^2\,kg^{-2}} \)</div>
+</div>
+<div class="db">
+<h3><span class="tag">1ª &amp; 2ª Legge di Keplero</span>Ellissi &amp; Aree uguali</h3>
+<p><strong>1ª legge</strong>: in un sistema legato non degenere ogni corpo orbita su un'ellisse con il comune centro di massa in un fuoco. <strong>2ª legge</strong>: il raggio vettore spazza aree uguali in tempi uguali — conseguenza della conservazione di \(L = mr^2\dot\theta\).</p>
+<div class="fbox">\( \tfrac{dA}{dt}=\tfrac{L}{2m}=\mathrm{cost.} \qquad r(\theta)=\tfrac{a(1-e^2)}{1+e\cos\theta} \)</div>
+</div>
+<div class="db">
+<h3><span class="tag">3ª Legge di Keplero</span>Armonia dei Mondi (1619)</h3>
+<p>Il quadrato del periodo orbitale è proporzionale al cubo del semiasse maggiore \(a\). Periodo \(T\), semiasse \(a\) ed eccentricità \(e\) sono calcolati in tempo reale tramite il vettore di Laplace-Runge-Lenz.</p>
+<div class="fbox">\( T^2 = \dfrac{4\pi^2}{G(M_1+M_2)}\,a^3, \qquad e=\dfrac{r_{\max}-r_{\min}}{r_{\max}+r_{\min}} \)</div>
+</div>
+</div>
+</div>
+<script>
+// ═══════════════════════════════════════════════════
+// MOTORE FISICO — RK4, unità AU / anni / masse rel.
+// G_BASE = 4π² (unità AU³ yr⁻² M☉⁻¹)
+// ═══════════════════════════════════════════════════
+const canvas = document.getElementById('simCanvas');
+const ctx    = canvas.getContext('2d');
+
+let running=false, animFrame=null, lastTime=null;
+
+const state = {
+  b1:{x:-1.0,y:0,vx:0,vy:-8,m:50},
+  b2:{x:2.0, y:0,vx:0,vy:40,m:10},
+  trail1:[], trail2:[], sectors:[],
+  sectorTimer:0, sectorInterval:0.12,
+  time:0, sma:null, ecc:null, T:null,
+};
+
+let cam={x:0,y:0,scale:130};
+let panning=false, panStart=null, panCamStart=null;
+let dragging=null, velArrows={}, sci=0;
+
+const AU=149597870700, YEAR=31557600, MSUN=1.98847e30;
+const G_BASE = 6.67430e-11*MSUN*YEAR*YEAR/(AU**3);
+const g   = id => document.getElementById(id);
+const getG    = ()=>G_BASE*parseFloat(g('gscale').value)/10;
+const getSpd  = ()=>parseFloat(g('speed').value);
+const getTrail= ()=>parseInt(g('trail').value);
+const togF  = ()=>g('tog-force').checked;
+const togV  = ()=>g('tog-vel').checked;
+const togTr = ()=>g('tog-trail').checked;
+const togA  = ()=>g('tog-area').checked;
+const togCM = ()=>g('tog-cm').checked;
+const togCF = ()=>g('tog-comframe').checked;
+
+function comOff(){
+  if(!togCF())return{x:0,y:0};
+  const {b1,b2}=state,M=b1.m+b2.m;
+  return{x:(b1.m*b1.x+b2.m*b2.x)/M,y:(b1.m*b1.y+b2.m*b2.y)/M};
+}
+function ts(wx,wy){
+  const c=comOff();
+  return{x:canvas.width/2+(wx-cam.x-c.x)*cam.scale,
+         y:canvas.height/2-(wy-cam.y-c.y)*cam.scale};
+}
+function sw(sx,sy){
+  const c=comOff();
+  return{x:(sx-canvas.width/2)/cam.scale+cam.x+c.x,
+         y:-(sy-canvas.height/2)/cam.scale+cam.y+c.y};
+}
+
+function grav(b1,b2){
+  const dx=b2.x-b1.x,dy=b2.y-b1.y,r2=dx*dx+dy*dy,r=Math.sqrt(r2);
+  const F=getG()*b1.m*b2.m/r2;
+  return{fx:F*dx/r,fy:F*dy/r,F,dx,dy,r};
+}
+
+function stepRK4(dt){
+  const {b1,b2}=state;
+  function deriv(x1,y1,vx1,vy1,x2,y2,vx2,vy2){
+    const dx=x2-x1,dy=y2-y1,r2=dx*dx+dy*dy,r=Math.sqrt(r2);
+    const Gr=getG()/r2;
+    return[vx1,vy1,Gr*b2.m*dx/r,Gr*b2.m*dy/r,
+           vx2,vy2,-Gr*b1.m*dx/r,-Gr*b1.m*dy/r];
+  }
+  const K1=deriv(b1.x,b1.y,b1.vx,b1.vy,b2.x,b2.y,b2.vx,b2.vy);
+  const h2=dt/2;
+  const K2=deriv(b1.x+h2*K1[0],b1.y+h2*K1[1],b1.vx+h2*K1[2],b1.vy+h2*K1[3],
+                 b2.x+h2*K1[4],b2.y+h2*K1[5],b2.vx+h2*K1[6],b2.vy+h2*K1[7]);
+  const K3=deriv(b1.x+h2*K2[0],b1.y+h2*K2[1],b1.vx+h2*K2[2],b1.vy+h2*K2[3],
+                 b2.x+h2*K2[4],b2.y+h2*K2[5],b2.vx+h2*K2[6],b2.vy+h2*K2[7]);
+  const K4=deriv(b1.x+dt*K3[0],b1.y+dt*K3[1],b1.vx+dt*K3[2],b1.vy+dt*K3[3],
+                 b2.x+dt*K3[4],b2.y+dt*K3[5],b2.vx+dt*K3[6],b2.vy+dt*K3[7]);
+  const h=dt/6;
+  b1.x +=h*(K1[0]+2*K2[0]+2*K3[0]+K4[0]);
+  b1.y +=h*(K1[1]+2*K2[1]+2*K3[1]+K4[1]);
+  b1.vx+=h*(K1[2]+2*K2[2]+2*K3[2]+K4[2]);
+  b1.vy+=h*(K1[3]+2*K2[3]+2*K3[3]+K4[3]);
+  b2.x +=h*(K1[4]+2*K2[4]+2*K3[4]+K4[4]);
+  b2.y +=h*(K1[5]+2*K2[5]+2*K3[5]+K4[5]);
+  b2.vx+=h*(K1[6]+2*K2[6]+2*K3[6]+K4[6]);
+  b2.vy+=h*(K1[7]+2*K2[7]+2*K3[7]+K4[7]);
+}
+
+function orbital(){
+ const {b1,b2}=state,M=b1.m+b2.m,mu=getG()*M;
+ const x=b2.x-b1.x,y=b2.y-b1.y,r=Math.hypot(x,y),vx=b2.vx-b1.vx,vy=b2.vy-b1.vy;
+ const h=x*vy-y*vx,eps=(vx*vx+vy*vy)/2-mu/r,ex=vy*h/mu-x/r,ey=-vx*h/mu-y/r;
+ return {r,h,eps,e:Math.hypot(ex,ey),angle:Math.atan2(ey,ex),p:h*h/mu,a:-mu/(2*eps),mu,M};
+}
+function computeOrbit(){const o=orbital();state.ecc=o.e;state.sma=o.eps<0?o.a:null;state.T=o.eps<0?2*Math.PI*Math.sqrt(o.a**3/o.mu):null;}
+let baseline=null, initial=null, sectorPoints=[], measurements=[], sampleClock=0;
+function invariants(){const o=orbital();const reduced=state.b1.m*state.b2.m/o.M;return {E:reduced*o.eps,L:reduced*o.h,scale:reduced*o.mu/o.r};}
+function relativePoint(){const {b1,b2}=state,k=b1.m/(b1.m+b2.m);return {x:(b2.x-b1.x)*k,y:(b2.y-b1.y)*k};}
+function resetExperiment(){
+ state.time=0;state.trail1=[];state.trail2=[];state.sectors=[];state.sectorTimer=0;sci=0;measurements=[];sampleClock=0;
+ baseline=invariants();computeOrbit();state.sectorInterval=(state.T||Math.sqrt(orbital().r**3/orbital().mu)*6)/12;
+ sectorPoints=[relativePoint()];initial={b1:{...state.b1},b2:{...state.b2},G:g('gscale').value};
+ g('experiment-note').textContent='Esperimento pronto: i parametri fisici sono applicati immediatamente.';
+}
+const SC=['rgba(10,128,80,.16)','rgba(200,120,10,.18)','rgba(160,20,120,.15)',
+          'rgba(20,100,200,.15)','rgba(160,80,200,.15)','rgba(20,160,160,.15)'];
+function sampleSector(){
+ let area=0;for(let i=1;i<sectorPoints.length;i++)area+=(sectorPoints[i-1].x*sectorPoints[i].y-sectorPoints[i].x*sectorPoints[i-1].y)/2;
+ state.sectors.push({pts:sectorPoints.slice(),area:Math.abs(area),cx:0,cy:0,color:SC[sci++%SC.length]});
+ if(state.sectors.length>6)state.sectors.shift();sectorPoints=[relativePoint()];
+}
+function advance(duration){
+ let left=duration,n=0;
+ while(left>1e-14 && n++<20000){
+  const o=orbital();if(o.r<.001){pauseSim();g('experiment-note').textContent='Incontro ravvicinato: distanza sotto 0,001 AU. Modifica le condizioni iniziali o scegli un preset.';break;}
+  const dt=Math.min(left,.003*Math.sqrt(o.r**3/o.mu),.003*o.r/Math.max(Math.hypot(state.b2.vx-state.b1.vx,state.b2.vy-state.b1.vy),1e-12),state.sectorInterval-state.sectorTimer,.001);
+  stepRK4(dt);state.time+=dt;left-=dt;state.sectorTimer+=dt;sectorPoints.push(relativePoint());
+  if(state.sectorTimer>=state.sectorInterval-1e-12){sampleSector();state.sectorTimer=0;}
+  sampleClock+=dt;if(sampleClock>=.001){sampleClock%=.001;
+   const off=comOff();state.trail1.push({x:state.b1.x-off.x,y:state.b1.y-off.y});state.trail2.push({x:state.b2.x-off.x,y:state.b2.y-off.y});
+   for(const tr of [state.trail1,state.trail2])if(tr.length>getTrail())tr.splice(0,tr.length-getTrail());
+   const inv=invariants();measurements.push([state.time,orbital().r,orbital().e,inv.E,inv.L]);if(measurements.length>20000)measurements.shift();
+  }
+ }
+}
+function drawPrediction(){
+ const o=orbital();if(o.p<1e-10)return;
+ const off=comOff(),{b1,b2}=state,cx=(b1.x*b1.m+b2.x*b2.m)/o.M,cy=(b1.y*b1.m+b2.y*b2.m)/o.M;
+ const lim=o.e<1?Math.PI:Math.acos(-1/o.e)-.015;
+ for(const [k,col] of [[-b2.m/o.M,'#1a50b8'],[b1.m/o.M,'#b83010']]){
+  ctx.save();ctx.strokeStyle=col;ctx.globalAlpha=.4;ctx.setLineDash([6,6]);ctx.beginPath();
+  for(let i=0;i<=500;i++){const f=-lim+2*lim*i/500,r=o.p/(1+o.e*Math.cos(f)),p=ts(cx+k*r*Math.cos(f+o.angle),cy+k*r*Math.sin(f+o.angle));if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}
+  ctx.stroke();ctx.restore();
+ }
+}
+function arrow(x1,y1,x2,y2,col,lw,hl){
+  const dx=x2-x1,dy=y2-y1;
+  if(Math.sqrt(dx*dx+dy*dy)<2)return;
+  const ang=Math.atan2(dy,dx);
+  ctx.save();ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-hl*Math.cos(ang-.4),y2-hl*Math.sin(ang-.4));
+  ctx.lineTo(x2-hl*Math.cos(ang+.4),y2-hl*Math.sin(ang+.4));
+  ctx.closePath();ctx.fill();ctx.restore();
+}
+
+function draw(){
+  const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Sfondo e griglia
+  ctx.fillStyle='#eeece6';ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.strokeStyle='rgba(0,0,0,.05)';ctx.lineWidth=1;
+  const off=comOff();
+  const ox=W/2-(cam.x+off.x)*cam.scale, oy=H/2+(cam.y+off.y)*cam.scale;
+  const gs=cam.scale;
+  for(let x=((ox%gs)+gs)%gs;x<W;x+=gs){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=((oy%gs)+gs)%gs;y<H;y+=gs){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  // assi
+  ctx.strokeStyle='rgba(0,0,0,.12)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(ox,0);ctx.lineTo(ox,H);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(0,oy);ctx.lineTo(W,oy);ctx.stroke();
+  ctx.restore();
+
+  const {b1,b2}=state;
+  const M=b1.m+b2.m;
+  const cmx=(b1.m*b1.x+b2.m*b2.x)/M,cmy=(b1.m*b1.y+b2.m*b2.y)/M;
+  const p1=ts(b1.x,b1.y),p2=ts(b2.x,b2.y),pc=ts(cmx,cmy);
+
+  drawPrediction();
+  // Settori area
+  if(togA()){
+    state.sectors.forEach(s=>{
+      const cp=ts(cmx,cmy);
+      ctx.save();ctx.fillStyle=s.color;
+      ctx.beginPath();ctx.moveTo(cp.x,cp.y);
+      s.pts.forEach(p=>{const sp=ts(p.x+cmx,p.y+cmy);ctx.lineTo(sp.x,sp.y);});
+      ctx.closePath();ctx.fill();ctx.restore();
+    });
+  }
+
+  // Tracce
+  if(togTr()){
+    [[state.trail1,'#1a50b8'],[state.trail2,'#b83010']].forEach(([tr,col])=>{
+      if(tr.length<2)return;
+      ctx.save();ctx.lineWidth=1.5;ctx.lineCap='round';
+      for(let i=1;i<tr.length;i++){
+        ctx.globalAlpha=.06+.72*(i/tr.length);
+        ctx.strokeStyle=col;
+        const off=comOff(),a=ts(tr[i-1].x+off.x,tr[i-1].y+off.y),b=ts(tr[i].x+off.x,tr[i].y+off.y);
+        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
+
+  // Forze
+  if(togF()){
+    const gv=grav(b1,b2);
+    const ux=gv.dx/gv.r,uy=gv.dy/gv.r;
+    const sc=Math.min(95,12+14*Math.log1p(gv.F/100));
+    arrow(p1.x,p1.y,p1.x+ux*sc,p1.y-uy*sc,'#1a50b8',2,10);
+    arrow(p2.x,p2.y,p2.x-ux*sc,p2.y+uy*sc,'#b83010',2,10);
+    ctx.save();ctx.font='bold 10px IBM Plex Mono,monospace';
+    ctx.fillStyle='#1a50b8';ctx.fillText('F',p1.x+ux*sc+4,p1.y-uy*sc-3);
+    ctx.fillStyle='#b83010';ctx.fillText('F',p2.x-ux*sc+4,p2.y+uy*sc-3);
+    ctx.restore();
+  }
+
+  // Velocità
+  if(togV()){
+    const vs=cam.scale*.025;
+    arrow(p1.x,p1.y,p1.x+b1.vx*vs,p1.y-b1.vy*vs,'#3a6fd0',1.5,9);
+    arrow(p2.x,p2.y,p2.x+b2.vx*vs,p2.y-b2.vy*vs,'#c04020',1.5,9);
+    velArrows={
+      tip1:{x:p1.x+b1.vx*vs,y:p1.y-b1.vy*vs},
+      tip2:{x:p2.x+b2.vx*vs,y:p2.y-b2.vy*vs},
+    };
+    [[velArrows.tip1,'#3a6fd0'],[velArrows.tip2,'#c04020']].forEach(([t,c])=>{
+      ctx.save();ctx.beginPath();ctx.arc(t.x,t.y,5,0,2*Math.PI);
+      ctx.fillStyle=c;ctx.fill();
+      ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();ctx.restore();
+    });
+    ctx.save();ctx.font='10px IBM Plex Mono,monospace';
+    ctx.fillStyle='#3a6fd0';ctx.fillText('v₁',p1.x+b1.vx*vs+6,p1.y-b1.vy*vs-4);
+    ctx.fillStyle='#c04020';ctx.fillText('v₂',p2.x+b2.vx*vs+6,p2.y-b2.vy*vs-4);
+    ctx.restore();
+  }
+
+  // CoM
+  if(togCM()){
+    ctx.save();ctx.strokeStyle='#9a6300';ctx.lineWidth=1.5;
+    const sz=7;
+    ctx.beginPath();ctx.moveTo(pc.x-sz,pc.y);ctx.lineTo(pc.x+sz,pc.y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(pc.x,pc.y-sz);ctx.lineTo(pc.x,pc.y+sz);ctx.stroke();
+    ctx.beginPath();ctx.arc(pc.x,pc.y,4,0,2*Math.PI);ctx.stroke();
+    ctx.font='10px IBM Plex Mono,monospace';ctx.fillStyle='#9a6300';
+    ctx.fillText('CoM',pc.x+8,pc.y-4);ctx.restore();
+  }
+
+  // Corpi
+  const r1=Math.max(9,Math.log(b1.m+1)*5.5);
+  const r2=Math.max(6,Math.log(b2.m+1)*4.5);
+  [[p1,r1,'#1a50b8','rgba(26,80,184,.16)'],[p2,r2,'#b83010','rgba(184,48,16,.16)']].forEach(([p,r,c,gc])=>{
+    ctx.save();
+    const gr=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r*3);
+    gr.addColorStop(0,gc);gr.addColorStop(1,'transparent');
+    ctx.beginPath();ctx.arc(p.x,p.y,r*3,0,2*Math.PI);ctx.fillStyle=gr;ctx.fill();
+    ctx.beginPath();ctx.arc(p.x,p.y,r,0,2*Math.PI);ctx.fillStyle=c;ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.restore();
+  });
+  ctx.save();ctx.font='bold 11px IBM Plex Mono,monospace';
+  ctx.fillStyle='#1a50b8';ctx.fillText('M₁',p1.x+r1+4,p1.y-3);
+  ctx.fillStyle='#b83010';ctx.fillText('M₂',p2.x+r2+4,p2.y-3);
+  ctx.restore();
+}
+
+// ── Auto-zoom: mantiene entrambi i corpi nel campo visivo ──
+// La camera interpola morbidamente verso il centro dei due corpi
+// e aggiusta la scala se uno dei due rischia di uscire dal canvas.
+let autoZoomEnabled = true;
+const AZ_MARGIN   = 0.18;  // frazione del canvas tenuta come margine
+const AZ_LERP_POS = 0.04;  // velocità di inseguimento del centro (0–1 per frame)
+const AZ_LERP_SCL = 0.03;  // velocità di cambio scala
+
+function autoZoom(){
+  if(!autoZoomEnabled || !running) return;
+
+  const {b1,b2} = state;
+  const off = comOff();
+
+  // Posizioni in coordinate mondo *relative alla camera attuale*
+  // (senza offset CoM perché ts() lo applica già; qui calcoliamo
+  //  direttamente le coordinate schermo per capire dove sono)
+  const p1 = ts(b1.x, b1.y);
+  const p2 = ts(b2.x, b2.y);
+  const W  = canvas.width, H = canvas.height;
+  const mx = AZ_MARGIN * Math.min(W, H);
+
+  // Controlla se uno dei due corpi è fuori dal margine
+  const outOfBounds =
+    p1.x < mx || p1.x > W-mx || p1.y < mx || p1.y > H-mx ||
+    p2.x < mx || p2.x > W-mx || p2.y < mx || p2.y > H-mx;
+
+  if(!outOfBounds) return;   // tutto ok, non fare nulla
+
+  // Centro geometrico dei due corpi in coordinate mondo
+  const wcx = (b1.x + b2.x) / 2 - off.x;
+  const wcy = (b1.y + b2.y) / 2 - off.y;
+
+  // Distanza massima dal centro verso uno dei due corpi
+  const dx1 = b1.x - b2.x, dy1 = b1.y - b2.y;
+  const spread = Math.sqrt(dx1*dx1 + dy1*dy1) * 0.5; // raggio del sistema
+
+  // Scala ideale: vogliamo che spread occupi al massimo (0.5 - margin) del canvas
+  const halfViewW = (W / 2) * (1 - AZ_MARGIN * 2);
+  const halfViewH = (H / 2) * (1 - AZ_MARGIN * 2);
+  const targetScale = Math.min(
+    halfViewW / Math.max(spread, 0.1),
+    halfViewH / Math.max(spread, 0.1),
+    400   // non zoomare troppo
+  );
+  const clampedTarget = Math.max(targetScale, 15);
+
+  // Interpola scala e posizione camera
+  cam.scale += (clampedTarget - cam.scale) * AZ_LERP_SCL;
+  cam.x     += (wcx - cam.x) * AZ_LERP_POS;
+  cam.y     += (wcy - cam.y) * AZ_LERP_POS;
+}
+
+function updateStats(){
+  const {b1,b2}=state,gv=grav(b1,b2);
+  g('stat-force').textContent=(gv.F*MSUN*AU/YEAR**2).toExponential(2)+' N';
+  g('stat-v1').textContent=Math.sqrt(b1.vx**2+b1.vy**2).toFixed(2)+' AU/yr';
+  g('stat-v2').textContent=Math.sqrt(b2.vx**2+b2.vy**2).toFixed(2)+' AU/yr';
+  computeOrbit();
+  if(state.sma&&isFinite(state.sma)&&state.sma>0){
+    g('stat-sma').textContent=state.sma.toFixed(3)+' AU';
+    g('stat-ecc').textContent=state.ecc.toFixed(3);
+    g('stat-period').textContent=state.T.toFixed(2)+' yr';
+  } else {
+    ['stat-sma','stat-period'].forEach(id=>g(id).textContent='—');g('stat-ecc').textContent=state.ecc.toFixed(3);
+  }
+}
+
+function loop(t){
+ if(!running)return;const now=t/1000;
+ if(lastTime!==null)advance(Math.min(now-lastTime,.05)*getSpd()*.02);
+ lastTime=now;autoZoom();updateStats();draw();if(running)animFrame=requestAnimationFrame(loop);
+}
+function applyVel(){
+  state.b1.vx=parseFloat(g('vx1').value)||0;state.b1.vy=parseFloat(g('vy1').value)||0;
+  state.b2.vx=parseFloat(g('vx2').value)||0;state.b2.vy=parseFloat(g('vy2').value)||0;
+}
+function startSim(){
+  if(running)return;running=true;lastTime=null;
+  g('mode-hint').textContent='Simulazione in corso';
+  animFrame=requestAnimationFrame(loop);
+}
+function pauseSim(){
+  running=false;if(animFrame)cancelAnimationFrame(animFrame);
+  g('mode-hint').textContent='Pausa — premi ▶ per riprendere';
+}
+function applyPreset(name){
+  pauseSim();
+  Object.assign(state,{trail1:[],trail2:[],sectors:[],sectorTimer:0,time:0,sma:null,ecc:null,T:null});
+  sci=0;
+  const m1=name==='binary'?30:50,m2=name==='binary'?30:10,r=name==='elliptic'?3.7:3;
+  const factor=name==='elliptic'?.65:name==='escape'?1.55:1;
+  const v=Math.sqrt(getG()*(m1+m2)/r)*factor;
+  const P={b1:{x:-r*m2/(m1+m2),y:0,vx:0,vy:-v*m2/(m1+m2),m:m1},b2:{x:r*m1/(m1+m2),y:0,vx:0,vy:v*m1/(m1+m2),m:m2}};
+  Object.assign(state.b1,P.b1);Object.assign(state.b2,P.b2);
+  const map={m1:state.b1.m,m2:state.b2.m,vx1:state.b1.vx,vy1:state.b1.vy,vx2:state.b2.vx,vy2:state.b2.vy};
+  Object.keys(map).forEach(id=>{g(id).value=map[id];});
+  g('m1').dispatchEvent(new Event('input'));
+  g('m2').dispatchEvent(new Event('input'));
+  cam={x:0,y:0,scale:130};
+  autoZoomEnabled=true;g('tog-autozoom').checked=true;
+  syncInputs();resetExperiment();fitView();updateStats();draw();g('mode-hint').textContent='Premi ▶ Avvia per iniziare';
+}
+
+function setupSliders(){
+  g('m1').addEventListener('input',e=>{state.b1.m=parseFloat(e.target.value);g('m1-val').textContent=state.b1.m.toFixed(1)+' M☉';if(!running)draw();});
+  g('m2').addEventListener('input',e=>{state.b2.m=parseFloat(e.target.value);g('m2-val').textContent=state.b2.m.toFixed(1)+' M☉';if(!running)draw();});
+  g('speed').addEventListener('input',e=>g('speed-val').textContent=(e.target.value*.02).toFixed(2)+' anni/s');
+  g('trail').addEventListener('input',e=>g('trail-val').textContent=e.target.value);
+  g('gscale').addEventListener('input',e=>g('g-val').textContent=(parseFloat(e.target.value)/10).toFixed(1));
+  g('tog-autozoom').addEventListener('change',e=>{autoZoomEnabled=e.target.checked;});
+  g('m1').dispatchEvent(new Event('input'));g('m2').dispatchEvent(new Event('input'));
+}
+
+// Drag
+canvas.addEventListener('pointerdown',e=>{
+  pauseSim();canvas.setPointerCapture(e.pointerId);
+  const rect=canvas.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  if(togV()&&velArrows.tip1){
+    if(Math.hypot(mx-velArrows.tip1.x,my-velArrows.tip1.y)<10){dragging={type:'v',body:'b1'};return;}
+    if(Math.hypot(mx-velArrows.tip2.x,my-velArrows.tip2.y)<10){dragging={type:'v',body:'b2'};return;}
+  }
+  const p1=ts(state.b1.x,state.b1.y),p2=ts(state.b2.x,state.b2.y);
+  if(Math.hypot(mx-p1.x,my-p1.y)<22){dragging={type:'b',body:'b1'};canvas.style.cursor='grabbing';return;}
+  if(Math.hypot(mx-p2.x,my-p2.y)<18){dragging={type:'b',body:'b2'};canvas.style.cursor='grabbing';return;}
+  panning=true;panStart={x:mx,y:my};panCamStart={x:cam.x,y:cam.y};
+});
+canvas.addEventListener('pointermove',e=>{
+  const rect=canvas.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  if(dragging){
+    if(dragging.type==='b'){
+      const wp=sw(mx,my);
+      const other=state[dragging.body==='b1'?'b2':'b1'];if(Math.hypot(wp.x-other.x,wp.y-other.y)<.001)return;state[dragging.body].x=wp.x;state[dragging.body].y=wp.y;
+      state.trail1=[];state.trail2=[];state.sectors=[];draw();
+    } else {
+      const b=state[dragging.body],sp=ts(b.x,b.y),vs=cam.scale*.025;
+      b.vx=(mx-sp.x)/vs;b.vy=-(my-sp.y)/vs;
+      const n=dragging.body==='b1'?'1':'2';
+      g('vx'+n).value=b.vx.toFixed(2);g('vy'+n).value=b.vy.toFixed(2);
+      if(!running)draw();
+    }
+  } else if(panning){
+    cam.x=panCamStart.x-(mx-panStart.x)/cam.scale;
+    cam.y=panCamStart.y+(my-panStart.y)/cam.scale;
+    if(!running)draw();
+  }
+});
+canvas.addEventListener('pointerup',()=>{if(dragging){resetExperiment();updateStats();draw();}dragging=null;panning=false;canvas.style.cursor='crosshair';});
+canvas.addEventListener('pointerleave',()=>{if(dragging){resetExperiment();updateStats();draw();}dragging=null;panning=false;});
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  // Disabilita temporaneamente l'auto-zoom quando l'utente zooma manualmente
+  autoZoomEnabled = false;
+  g('tog-autozoom').checked = false;
+  cam.scale=Math.min(Math.max(cam.scale*(e.deltaY>0?.88:1.13),15),800);
+  if(!running)draw();
+},{passive:false});
+
+g('btn-start').addEventListener('click',startSim);
+g('btn-pause').addEventListener('click',pauseSim);
+g('btn-reset').addEventListener('click',()=>{pauseSim();const saved=initial;Object.assign(state.b1,saved.b1);Object.assign(state.b2,saved.b2);g('gscale').value=saved.G;syncInputs();resetExperiment();updateStats();draw();});
+g('btn-p1').addEventListener('click',()=>applyPreset('circular'));
+g('btn-p2').addEventListener('click',()=>applyPreset('elliptic'));
+g('btn-p3').addEventListener('click',()=>applyPreset('binary'));
+
+function resize(){
+  const w=canvas.parentElement;
+  canvas.width=w.clientWidth;canvas.height=w.clientHeight;
+}
+window.addEventListener('resize',()=>{resize();draw();});
+
+function syncInputs(){for(const n of [1,2]){const b=state['b'+n];g('m'+n).value=b.m;g('m'+n+'-val').textContent=b.m.toFixed(1)+' M☉';g('vx'+n).value=b.vx.toFixed(4);g('vy'+n).value=b.vy.toFixed(4);}}
+function fitView(){const off=comOff(),o=orbital();const cx=(state.b1.x*state.b1.m+state.b2.x*state.b2.m)/o.M,cy=(state.b1.y*state.b1.m+state.b2.y*state.b2.m)/o.M;cam.x=cx-off.x;cam.y=cy-off.y;const extent=o.e<1?o.a*(1+o.e)*Math.max(state.b1.m,state.b2.m)/o.M:o.r;cam.scale=Math.min(canvas.width,canvas.height)*.4/Math.max(extent,.1);draw();}
+const baseStats=updateStats;
+updateStats=function(){baseStats();const o=orbital(),inv=invariants();
+ g('orbit-kind').textContent=o.e<.0001?'Circolare':o.e<1?'Ellittica — sistema legato':Math.abs(o.e-1)<1e-6?'Parabolica — limite di fuga':'Iperbolica — fuga';
+ g('orbit-details').textContent='r = '+o.r.toFixed(3)+' AU · pericentro = '+(o.p/(1+o.e)).toFixed(3)+' AU';
+ g('clock-readout').textContent='t = '+state.time.toFixed(4)+' anni';
+ if(baseline){g('energy-readout').textContent='ΔE / scala energetica = '+((inv.E-baseline.E)/baseline.scale*100).toExponential(2)+' %';g('angular-readout').textContent='ΔL / |L₀| = '+(Math.abs(baseline.L)>1e-12?((inv.L-baseline.L)/Math.abs(baseline.L)*100).toExponential(2)+' %':'non definito (L₀ = 0)');}
+ const areas=state.sectors.map(s=>s.area),max=Math.max(...areas,1e-30);g('area-bars').innerHTML=areas.map(a=>'<span style="height:'+a/max*100+'%"></span>').join('');
+ g('area-values').textContent='Δt = '+state.sectorInterval.toFixed(4)+' anni'+(areas.length?' · A = '+areas.map(a=>a.toFixed(4)).join(' / ')+' AU²':' · avvia per misurare');
+};
+for(const id of ['m1','m2','gscale','vx1','vy1','vx2','vy2'])g(id).addEventListener('input',()=>{pauseSim();if(id.startsWith('v')){const value=Number(g(id).value);if(!Number.isFinite(value)||Math.abs(value)>10000){g('experiment-note').textContent='Inserisci una velocità finita tra −10000 e 10000 AU/anno.';return;}state['b'+id.slice(-1)][id.slice(0,2)]=value;}if(id==='m1'||id==='m2')state[id==='m1'?'b1':'b2'].m=Number(g(id).value);resetExperiment();updateStats();draw();});
+for(const el of document.querySelectorAll('input')){if(!el.getAttribute('aria-label'))el.setAttribute('aria-label',el.id);}
+for(const el of document.querySelectorAll('input[type=checkbox]')){el.setAttribute('aria-label',el.closest('.tr').textContent.trim());el.addEventListener('change',()=>{if(el.id==='tog-comframe'){state.trail1=[];state.trail2=[];}draw();});}
+g('btn-p4').onclick=()=>applyPreset('escape');
+g('btn-step').onclick=()=>{pauseSim();advance(.005);updateStats();draw();};g('btn-fit').onclick=fitView;
+g('btn-export').onclick=()=>{const text='time_year,distance_AU,eccentricity,energy_Msun_AU2_year2,angular_momentum_Msun_AU2_year\n'+measurements.map(r=>r.join(',')).join('\n');const url=URL.createObjectURL(new Blob([text],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='misure-gravita.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+for(const [id,other,panel] of [['tab-lab','tab-theory','lab'],['tab-theory','tab-lab','theory']])g(id).onclick=()=>{pauseSim();g(id).setAttribute('aria-selected','true');g(other).setAttribute('aria-selected','false');g('lab').hidden=panel!=='lab';g('theory').hidden=panel!=='theory';if(panel==='lab'){resize();draw();}};
+resize();setupSliders();applyPreset('circular');draw();
+if(window.MathJax)MathJax.typesetPromise();
+</script>
+</body>
+</html>
